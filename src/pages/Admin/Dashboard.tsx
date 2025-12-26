@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { getAllOrdersAdmin } from "../../api/order.api";
 import { getAllProducts } from "../../api/product.api";
 import { IOrder } from "../../types/Order";
-import { IProduct } from "../../types/Product";
+import AdminLayout from "../../components/AdminLayout";
+import Loading from "../../components/feedback/Loading";
 
 const Dashboard: React.FC = () => {
   const [stats, setStats] = useState({
@@ -38,7 +39,6 @@ const Dashboard: React.FC = () => {
           totalRevenue,
         });
 
-        // Afficher les 5 commandes les plus récentes
         setRecentOrders(
           orders
             .sort(
@@ -69,123 +69,150 @@ const Dashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="text-lg">Chargement des données...</div>
-      </div>
+      <AdminLayout>
+        <Loading message="Chargement des statistiques..." />
+      </AdminLayout>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-6">
-      <h1 className="text-3xl font-bold mb-6">Tableau de Bord Administrateur</h1>
-      
-      {/* Cartes de statistiques */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h3 className="text-gray-500 text-sm font-medium">Produits</h3>
-          <p className="text-2xl font-bold">{stats.totalProducts}</p>
-          <Link
-            to="/admin/products"
-            className="text-blue-600 hover:underline text-sm mt-2 inline-block"
-          >
-            Voir les produits →
-          </Link>
-        </div>
-        
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h3 className="text-gray-500 text-sm font-medium">Commandes totales</h3>
-          <p className="text-2xl font-bold">{stats.totalOrders}</p>
-          <Link
-            to="/admin/orders"
-            className="text-blue-600 hover:underline text-sm mt-2 inline-block"
-          >
-            Voir les commandes →
-          </Link>
-        </div>
-        
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h3 className="text-gray-500 text-sm font-medium">Commandes en attente</h3>
-          <p className="text-2xl font-bold">{stats.pendingOrders}</p>
-          <Link
-            to="/admin/orders?status=PENDING"
-            className="text-blue-600 hover:underline text-sm mt-2 inline-block"
-          >
-            Voir en attente →
-          </Link>
-        </div>
-        
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h3 className="text-gray-500 text-sm font-medium">Revenu total</h3>
-          <p className="text-2xl font-bold">{stats.totalRevenue.toFixed(2)} DT</p>
-          <span className="text-sm text-gray-500">Commandes payées uniquement</span>
-        </div>
-      </div>
+    <AdminLayout>
+      <div className="p-6">
+        <h1 className="text-3xl font-bold text-gray-900 mb-8">Tableau de Bord</h1>
 
-      {/* Dernières commandes */}
-      <div className="bg-white p-6 rounded-lg shadow">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold">Dernières commandes</h2>
-          <Link
-            to="/admin/orders"
-            className="text-blue-600 hover:underline text-sm"
-          >
-            Voir tout →
-          </Link>
-        </div>
-        
-        {recentOrders.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead>
-                <tr className="text-left border-b">
-                  <th className="pb-2">N° Commande</th>
-                  <th className="pb-2">Date</th>
-                  <th className="pb-2">Montant</th>
-                  <th className="pb-2">Statut</th>
-                  <th className="pb-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentOrders.map((order) => (
-                  <tr key={order._id} className="border-b hover:bg-gray-50">
-                    <td className="py-3">#{order.reservationCode}</td>
-                    <td className="py-3">{formatDate(order.createdAt)}</td>
-                    <td className="py-3">{order.totalAmount.toFixed(2)} DT</td>
-                    <td className="py-3">
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs ${
-                          order.status === "PAID"
-                            ? "bg-green-100 text-green-800"
-                            : order.status === "REJECTED"
-                            ? "bg-red-100 text-red-800"
-                            : "bg-yellow-100 text-yellow-800"
-                        }`}
-                      >
-                        {order.status === "PAID"
-                          ? "Payée"
-                          : order.status === "REJECTED"
-                          ? "Rejetée"
-                          : "En attente"}
-                      </span>
-                    </td>
-                    <td className="py-3">
-                      <Link
-                        to={`/admin/orders/${order._id}`}
-                        className="text-blue-600 hover:underline"
-                      >
-                        Détails
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">Produits</p>
+                <p className="text-3xl font-bold text-gray-900">{stats.totalProducts}</p>
+              </div>
+              <div className="p-3 bg-blue-100 rounded-full">
+                <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+              </div>
+            </div>
+            <Link
+              to="/admin/products"
+              className="text-blue-600 hover:text-blue-700 text-sm mt-4 inline-block"
+            >
+              Voir les produits →
+            </Link>
           </div>
-        ) : (
-          <p className="text-gray-500">Aucune commande récente</p>
-        )}
+
+          <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">Commandes totales</p>
+                <p className="text-3xl font-bold text-gray-900">{stats.totalOrders}</p>
+              </div>
+              <div className="p-3 bg-green-100 rounded-full">
+                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+              </div>
+            </div>
+            <Link
+              to="/admin/orders"
+              className="text-green-600 hover:text-green-700 text-sm mt-4 inline-block"
+            >
+              Voir les commandes →
+            </Link>
+          </div>
+
+          <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-yellow-500">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">En attente</p>
+                <p className="text-3xl font-bold text-gray-900">{stats.pendingOrders}</p>
+              </div>
+              <div className="p-3 bg-yellow-100 rounded-full">
+                <svg className="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+            </div>
+            <Link
+              to="/admin/orders?status=PENDING"
+              className="text-yellow-600 hover:text-yellow-700 text-sm mt-4 inline-block"
+            >
+              Voir en attente →
+            </Link>
+          </div>
+
+          <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">Revenu total</p>
+                <p className="text-3xl font-bold text-gray-900">{stats.totalRevenue.toFixed(2)} DT</p>
+              </div>
+              <div className="p-3 bg-purple-100 rounded-full">
+                <svg className="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+            </div>
+            <span className="text-sm text-gray-500 mt-4 inline-block">Commandes payées</span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg shadow-md p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-semibold text-gray-900">Dernières commandes</h2>
+            <Link
+              to="/admin/orders"
+              className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+            >
+              Voir tout →
+            </Link>
+          </div>
+
+          {recentOrders.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="min-w-full">
+                <thead>
+                  <tr className="text-left border-b">
+                    <th className="pb-3 font-semibold text-gray-700">N° Commande</th>
+                    <th className="pb-3 font-semibold text-gray-700">Date</th>
+                    <th className="pb-3 font-semibold text-gray-700">Montant</th>
+                    <th className="pb-3 font-semibold text-gray-700">Statut</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentOrders.map((order) => (
+                    <tr key={order._id} className="border-b hover:bg-gray-50">
+                      <td className="py-4">#{order.reservationCode}</td>
+                      <td className="py-4 text-gray-600">{formatDate(order.createdAt)}</td>
+                      <td className="py-4 font-semibold">{order.totalAmount.toFixed(2)} DT</td>
+                      <td className="py-4">
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            order.status === "PAID"
+                              ? "bg-green-100 text-green-800"
+                              : order.status === "REJECTED"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-yellow-100 text-yellow-800"
+                          }`}
+                        >
+                          {order.status === "PAID"
+                            ? "Payée"
+                            : order.status === "REJECTED"
+                            ? "Rejetée"
+                            : "En attente"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-gray-500 text-center py-8">Aucune commande récente</p>
+          )}
+        </div>
       </div>
-    </div>
+    </AdminLayout>
   );
 };
 

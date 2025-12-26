@@ -1,18 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { getAllOrdersAdmin, updateOrderStatus } from "../../api/order.api";
 import { IOrder } from "../../types/Order";
+import AdminLayout from "../../components/AdminLayout";
+import Loading from "../../components/feedback/Loading";
 
 type StatusType = "PENDING" | "PAID" | "REJECTED";
-
-const statusOptions: { value: StatusType; label: string }[] = [
-  { value: "PENDING", label: "En attente" },
-  { value: "PAID", label: "Payée" },
-  { value: "REJECTED", label: "Rejetée" },
-];
 
 const OrdersAdmin: React.FC = () => {
   const [orders, setOrders] = useState<IOrder[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [filter, setFilter] = useState<string>("ALL");
 
   const fetchOrders = async () => {
     try {
@@ -31,10 +28,8 @@ const OrdersAdmin: React.FC = () => {
 
   const handleStatusChange = async (orderId: string, newStatus: StatusType) => {
     try {
-      // Vérifier que le statut est soit 'PAID' soit 'REJECTED' comme attendu par l'API
       if (newStatus === 'PAID' || newStatus === 'REJECTED') {
         await updateOrderStatus(orderId, newStatus);
-        // Mettre à jour l'état local
         setOrders(
           orders.map((order) =>
             order._id === orderId ? { ...order, status: newStatus } : order
@@ -43,6 +38,7 @@ const OrdersAdmin: React.FC = () => {
       }
     } catch (error) {
       console.error("Erreur lors de la mise à jour du statut:", error);
+      alert("Erreur lors de la mise à jour du statut");
     }
   };
 
@@ -56,83 +52,112 @@ const OrdersAdmin: React.FC = () => {
     });
   };
 
+  const filteredOrders = filter === "ALL"
+    ? orders
+    : orders.filter(order => order.status === filter);
+
   if (loading) {
-    return <div className="text-center py-10">Chargement des commandes...</div>;
+    return (
+      <AdminLayout>
+        <Loading message="Chargement des commandes..." />
+      </AdminLayout>
+    );
   }
 
   return (
-    <div className="container mx-auto px-4 py-6">
-      <h1 className="text-3xl font-bold mb-6">Gestion des commandes</h1>
+    <AdminLayout>
+      <div className="p-6">
+        <h1 className="text-3xl font-bold text-gray-900 mb-8">Gestion des commandes</h1>
 
-      <div className="overflow-x-auto">
-        <table className="min-w-full bg-white">
-          <thead>
-            <tr>
-              <th className="py-2 px-4 border-b text-left">N° Commande</th>
-              <th className="py-2 px-4 border-b text-left">Date</th>
-              <th className="py-2 px-4 border-b text-left">Client</th>
-              <th className="py-2 px-4 border-b text-left">Produits</th>
-              <th className="py-2 px-4 border-b text-right">Total</th>
-              <th className="py-2 px-4 border-b text-left">Statut</th>
-              <th className="py-2 px-4 border-b text-left">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-4 text-center text-gray-500">
-                  Aucune commande trouvée
-                </td>
-              </tr>
-            ) : (
-              orders.map((order) => (
-                <tr key={order._id}>
-                  <td className="py-2 px-4 border-b">#{order.reservationCode}</td>
-                  <td className="py-2 px-4 border-b">
-                    {formatDate(order.createdAt)}
-                  </td>
-                  <td className="py-2 px-4 border-b">
-                    {typeof order.user === 'string' ? order.user : 'N/A'}
-                  </td>
-                  <td className="py-2 px-4 border-b">
-                    {order.products.length} article(s)
-                  </td>
-                  <td className="py-2 px-4 border-b text-right">
-                    {order.totalAmount.toFixed(2)} DT
-                  </td>
-                  <td className="py-2 px-4 border-b">
-                    <select
-                      value={order.status}
-                      onChange={(e) =>
-                        handleStatusChange(order._id, e.target.value as StatusType)
-                      }
-                      className={`px-2 py-1 rounded text-sm ${
-                        order.status === "PAID"
-                          ? "bg-green-100 text-green-800"
-                          : order.status === "REJECTED"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-yellow-100 text-yellow-800"
-                      }`}
-                    >
-                      {statusOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="py-2 px-4 border-b">
-                    <button className="text-blue-600 hover:text-blue-800 mr-2">
-                      Détails
-                    </button>
-                  </td>
+        <div className="mb-6 flex gap-2">
+          {["ALL", "PENDING", "PAID", "REJECTED"].map((status) => (
+            <button
+              key={status}
+              onClick={() => setFilter(status)}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                filter === status
+                  ? "bg-blue-600 text-white"
+                  : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-300"
+              }`}
+            >
+              {status === "ALL" ? "Toutes" : status === "PENDING" ? "En attente" : status === "PAID" ? "Payées" : "Rejetées"}
+              {status !== "ALL" && (
+                <span className="ml-2 px-2 py-0.5 text-xs bg-white bg-opacity-30 rounded-full">
+                  {orders.filter(o => o.status === status).length}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        <div className="bg-white rounded-lg shadow-md overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">N° Commande</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Date</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Produits</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Total</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Statut</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Actions</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {filteredOrders.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
+                      Aucune commande trouvée
+                    </td>
+                  </tr>
+                ) : (
+                  filteredOrders.map((order) => (
+                    <tr key={order._id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4">
+                        <div className="font-medium text-gray-900">#{order.reservationCode}</div>
+                      </td>
+                      <td className="px-6 py-4 text-gray-600 text-sm">
+                        {formatDate(order.createdAt)}
+                      </td>
+                      <td className="px-6 py-4 text-gray-600">
+                        {order.products.length} article(s)
+                      </td>
+                      <td className="px-6 py-4 font-semibold text-gray-900">
+                        {order.totalAmount.toFixed(2)} DT
+                      </td>
+                      <td className="px-6 py-4">
+                        <select
+                          value={order.status}
+                          onChange={(e) =>
+                            handleStatusChange(order._id, e.target.value as StatusType)
+                          }
+                          className={`px-3 py-1 rounded-full text-sm font-medium border-0 focus:outline-none focus:ring-2 ${
+                            order.status === "PAID"
+                              ? "bg-green-100 text-green-800 focus:ring-green-500"
+                              : order.status === "REJECTED"
+                              ? "bg-red-100 text-red-800 focus:ring-red-500"
+                              : "bg-yellow-100 text-yellow-800 focus:ring-yellow-500"
+                          }`}
+                        >
+                          <option value="PENDING">En attente</option>
+                          <option value="PAID">Payée</option>
+                          <option value="REJECTED">Rejetée</option>
+                        </select>
+                      </td>
+                      <td className="px-6 py-4">
+                        <button className="text-blue-600 hover:text-blue-800 font-medium">
+                          Détails
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
-    </div>
+    </AdminLayout>
   );
 };
 
